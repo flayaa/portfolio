@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOENDUR // TAGASILOENDUS</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cyan: #00f5ff;
+  --magenta: #ff00ff;
+  --yellow: #ffff00;
+  --red: #ff0033;
+  --green: #00ff88;
+  --bg: #020408;
+  --bg2: #060d14;
+  --panel: rgba(0,245,255,0.04);
+  --border: rgba(0,245,255,0.18);
+  --glow-c: 0 0 8px #00f5ff, 0 0 24px #00f5ff44, 0 0 60px #00f5ff22;
+  --glow-m: 0 0 8px #ff00ff, 0 0 24px #ff00ff44;
+  --glow-g: 0 0 8px #00ff88, 0 0 24px #00ff8844;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  width:100%; min-height:100vh;
+  background: var(--bg);
+  color: var(--cyan);
+  font-family: 'Share Tech Mono', monospace;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* ── SCANLINES ── */
+body::before {
+  content:'';
+  position:fixed; inset:0; z-index:999; pointer-events:none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent, transparent 2px,
+    rgba(0,0,0,0.18) 2px, rgba(0,0,0,0.18) 4px
+  );
+  animation: scanPan 8s linear infinite;
+}
+@keyframes scanPan {
+  0%   { background-position: 0 0; }
+  100% { background-position: 0 100px; }
+}
+
+/* ── MOVING GRID BG ── */
+.grid-bg {
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,245,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,245,255,0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: gridMove 20s linear infinite;
+}
+@keyframes gridMove {
+  0%   { background-position: 0 0; }
+  100% { background-position: 48px 48px; }
+}
+
+/* ── CORNER DECORATIONS ── */
+.corner { position:fixed; width:60px; height:60px; z-index:10; pointer-events:none; }
+.corner::before, .corner::after { content:''; position:absolute; background:var(--cyan); box-shadow: var(--glow-c); }
+.corner::before { width:100%; height:2px; }
+.corner::after  { width:2px; height:100%; }
+.corner.tl { top:16px; left:16px; }
+.corner.tr { top:16px; right:16px; transform: scaleX(-1); }
+.corner.bl { bottom:16px; left:16px; transform: scaleY(-1); }
+.corner.br { bottom:16px; right:16px; transform: scale(-1); }
+
+/* ── MAIN WRAPPER ── */
+.app {
+  position:relative; z-index:2;
+  min-height:100vh;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding: 60px 20px;
+  gap: 40px;
+}
+
+/* ── HEADER ── */
+.header { text-align:center; }
+
+.sys-line {
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: rgba(0,245,255,0.4);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  animation: blink-dim 3s step-end infinite;
+}
+@keyframes blink-dim {
+  0%,90%,100% { opacity:1; }
+  92%          { opacity:0.2; }
+}
+
+h1 {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: clamp(28px, 7vw, 72px);
+  letter-spacing: 8px;
+  text-transform: uppercase;
+  color: var(--cyan);
+  text-shadow: var(--glow-c);
+  position: relative;
+  line-height: 1;
+}
+
+/* Glitch on h1 */
+h1::before, h1::after {
+  content: attr(data-text);
+  position: absolute; top:0; left:0; right:0;
+  overflow: hidden;
+}
+h1::before {
+  color: var(--magenta);
+  clip-path: polygon(0 30%, 100% 30%, 100% 50%, 0 50%);
+  animation: glitch1 4s infinite step-start;
+}
+h1::after {
+  color: var(--green);
+  clip-path: polygon(0 65%, 100% 65%, 100% 75%, 0 75%);
+  animation: glitch2 4s infinite step-start;
+}
+@keyframes glitch1 {
+  0%,88%,100% { transform:none; opacity:0; }
+  90% { transform:translate(-3px, 1px) skewX(-5deg); opacity:0.8; }
+  93% { transform:translate(3px, -1px); opacity:0.6; }
+  96% { transform:translate(-2px, 0); opacity:0.4; }
+}
+@keyframes glitch2 {
+  0%,85%,100% { transform:none; opacity:0; }
+  87% { transform:translate(3px, -2px) skewX(4deg); opacity:0.7; }
+  91% { transform:translate(-2px, 1px); opacity:0.5; }
+  94% { transform:none; opacity:0.2; }
+}
+
+.subtitle {
+  font-size: 12px;
+  letter-spacing: 5px;
+  color: var(--magenta);
+  text-shadow: var(--glow-m);
+  margin-top: 10px;
+  text-transform: uppercase;
+}
+
+/* ── DATE PICKER ── */
+.picker-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 24px 32px;
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+}
+
+.picker-panel::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0;
+  height:1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  box-shadow: var(--glow-c);
+}
+
+.picker-label {
+  font-size:10px; letter-spacing:3px; text-transform:uppercase;
+  color: rgba(0,245,255,0.5); margin-bottom:14px;
+  display:flex; align-items:center; gap:10px;
+}
+.picker-label::after {
+  content:''; flex:1; height:1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+
+.picker-row {
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+}
+
+input[type="datetime-local"] {
+  flex:1; min-width:200px;
+  background: rgba(0,245,255,0.06);
+  border: 1px solid var(--border);
+  color: var(--cyan);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 15px;
+  padding: 12px 16px;
+  outline:none;
+  letter-spacing: 2px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  color-scheme: dark;
+}
+input[type="datetime-local"]:focus {
+  border-color: var(--cyan);
+  box-shadow: var(--glow-c);
+}
+
+.btn-activate {
+  background: transparent;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  padding: 12px 24px;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.15s;
+  position: relative;
+  overflow: hidden;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+.btn-activate::before {
+  content:'';
+  position:absolute; inset:0;
+  background: var(--cyan);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s;
+  z-index:0;
+}
+.btn-activate:hover::before { transform: scaleX(1); }
+.btn-activate:hover { color: #000; box-shadow: var(--glow-c); }
+.btn-activate span { position:relative; z-index:1; }
+
+.target-display {
+  margin-top:12px;
+  font-size:11px;
+  color: rgba(0,245,255,0.4);
+  letter-spacing:2px;
+  min-height:16px;
+  transition: color 0.3s;
+}
+.target-display.active { color: var(--green); text-shadow: var(--glow-g); }
+
+/* ── COUNTDOWN DISPLAY ── */
+.countdown-wrap {
+  width:100%; max-width:860px;
+}
+
+.countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+@media(max-width:600px) {
+  .countdown-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.unit-block {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 28px 10px 20px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  transition: border-color 0.3s;
+}
+
+.unit-block::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity:0.6;
+}
+
+.unit-block:hover {
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 40px rgba(0,245,255,0.05), var(--glow-c);
+}
+
+/* Vertical scan line inside each block */
+.unit-block::after {
+  content:'';
+  position:absolute; top:0; bottom:0; left:-100%;
+  width:30%;
+  background: linear-gradient(90deg, transparent, rgba(0,245,255,0.06), transparent);
+  animation: scanV 3s ease-in-out infinite;
+}
+.unit-block:nth-child(2)::after { animation-delay:0.75s; }
+.unit-block:nth-child(3)::after { animation-delay:1.5s; }
+.unit-block:nth-child(4)::after { animation-delay:2.25s; }
+
+@keyframes scanV {
+  0%   { left:-30%; }
+  100% { left:130%; }
+}
+
+.unit-number {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: clamp(40px, 8vw, 80px);
+  line-height: 1;
+  color: var(--cyan);
+  text-shadow: var(--glow-c);
+  letter-spacing: 4px;
+  position: relative;
+  display: block;
+  transition: color 0.2s;
+}
+
+/* Number flip animation */
+.unit-number.tick {
+  animation: numTick 0.15s ease;
+}
+@keyframes numTick {
+  0%   { transform: translateY(-4px) scaleY(1.05); opacity:0.7; }
+  100% { transform: translateY(0) scaleY(1); opacity:1; }
+}
+
+/* Glitch on number */
+.unit-number.glitch-num::before {
+  content: attr(data-val);
+  position:absolute; top:0; left:0; right:0;
+  color: var(--magenta);
+  clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%);
+  animation: numGlitch 0.2s steps(2) forwards;
+}
+@keyframes numGlitch {
+  0%   { transform:translate(-4px,0); opacity:1; }
+  50%  { transform:translate(4px,0);  opacity:0.7; }
+  100% { transform:translate(0,0);   opacity:0; }
+}
+
+.unit-label {
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: rgba(0,245,255,0.45);
+  margin-top: 10px;
+  display:block;
+}
+
+.unit-sep {
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Orbitron', sans-serif;
+  font-size: clamp(30px,5vw,60px);
+  font-weight:900;
+  color: rgba(0,245,255,0.25);
+  text-shadow: none;
+  animation: sepBlink 1s step-end infinite;
+  padding-top:10px;
+  align-self: center;
+}
+@keyframes sepBlink {
+  0%,49% { opacity:1; }
+  50%,100%{ opacity:0.15; }
+}
+
+@media(max-width:600px) { .unit-sep { display:none; } }
+
+/* Overdue state */
+.unit-number.overdue { color: var(--red); text-shadow: 0 0 8px var(--red), 0 0 30px var(--red)44; }
+.unit-block.overdue  { border-color: rgba(255,0,51,0.4); }
+
+/* ── PROGRESS BAR ── */
+.progress-section {
+  width:100%; max-width:860px;
+  margin-top:4px;
+}
+.prog-label {
+  display:flex; justify-content:space-between;
+  font-size:10px; letter-spacing:2px;
+  color: rgba(0,245,255,0.4);
+  margin-bottom:8px;
+  text-transform:uppercase;
+}
+.prog-track {
+  height:4px;
+  background: rgba(0,245,255,0.08);
+  border: 1px solid var(--border);
+  position:relative; overflow:hidden;
+}
+.prog-fill {
+  height:100%;
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  box-shadow: 0 0 8px var(--cyan);
+  transition: width 1s linear;
+  position:relative;
+}
+.prog-fill::after {
+  content:'';
+  position:absolute; right:0; top:-2px; bottom:-2px;
+  width:3px;
+  background:#fff;
+  box-shadow: 0 0 6px var(--cyan), 0 0 14px var(--cyan);
+}
+
+/* ── STATUS BAR ── */
+.status-bar {
+  width:100%; max-width:860px;
+  display:flex; justify-content:space-between; align-items:center;
+  flex-wrap:wrap; gap:12px;
+  font-size:10px; letter-spacing:2px;
+  color: rgba(0,245,255,0.35);
+  padding: 0 2px;
+}
+
+.status-dot {
+  display:inline-block; width:6px; height:6px; border-radius:50%;
+  background: var(--green);
+  box-shadow: var(--glow-g);
+  margin-right:6px;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%,100% { opacity:1; transform:scale(1); }
+  50%      { opacity:0.4; transform:scale(0.7); }
+}
+
+/* ── DONE SCREEN ── */
+.done-screen {
+  display:none;
+  position:fixed; inset:0; z-index:900;
+  background: rgba(2,4,8,0.95);
+  align-items:center; justify-content:center;
+  flex-direction:column; gap:24px;
+  text-align:center;
+}
+.done-screen.show { display:flex; }
+
+.done-title {
+  font-family:'Orbitron',sans-serif;
+  font-weight:900;
+  font-size: clamp(36px,10vw,100px);
+  letter-spacing:8px;
+  color: var(--green);
+  text-shadow: var(--glow-g);
+  animation: donePulse 0.5s ease-in-out infinite alternate;
+}
+@keyframes donePulse {
+  from { text-shadow: 0 0 10px var(--green), 0 0 30px var(--green)88; }
+  to   { text-shadow: 0 0 20px var(--green), 0 0 60px var(--green)88, 0 0 100px var(--green)44; }
+}
+
+.done-sub {
+  font-size:14px; letter-spacing:4px;
+  color: rgba(0,255,136,0.6);
+  text-transform:uppercase;
+}
+
+.btn-reset {
+  margin-top:8px;
+  background:transparent;
+  border:1px solid var(--green);
+  color:var(--green);
+  font-family:'Orbitron',sans-serif;
+  font-size:11px; font-weight:700;
+  letter-spacing:3px; padding:14px 32px;
+  cursor:pointer; text-transform:uppercase;
+  transition:all 0.2s;
+  clip-path: polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+}
+.btn-reset:hover {
+  background:var(--green); color:#000;
+  box-shadow: var(--glow-g);
+}
+
+/* ── CUSTOM DATE INPUTS ── */
+.et-inp {
+  background: rgba(0,245,255,0.06);
+  border: 1px solid var(--border);
+  color: var(--cyan);
+  font-family: 'Orbitron', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 10px 6px;
+  outline: none;
+  letter-spacing: 2px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  -moz-appearance: textfield;
+}
+.et-inp::-webkit-outer-spin-button,
+.et-inp::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.et-inp:focus {
+  border-color: var(--cyan);
+  box-shadow: var(--glow-c);
+}
+.et-inp.err {
+  border-color: var(--red) !important;
+  box-shadow: 0 0 12px #ff003388 !important;
+}
+
+/* ── PARTICLES ── */
+#particles {
+  position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden;
+}
+.p {
+  position:absolute; bottom:-10px;
+  font-family:'Share Tech Mono',monospace;
+  font-size:10px; color:var(--cyan); opacity:0;
+  animation: pRise linear infinite;
+}
+@keyframes pRise {
+  0%   { transform:translateY(0);   opacity:0.15; }
+  100% { transform:translateY(-105vh); opacity:0; }
+}
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+<div id="particles"></div>
+
+<!-- DONE SCREEN -->
+<div class="done-screen" id="done-screen">
+  <div class="done-title">VALMIS!</div>
+  <div class="done-sub">Sihtmärk on saavutatud // Missioon lõpetatud</div>
+  <button class="btn-reset" onclick="resetTimer()">[ Uus loendur ]</button>
+</div>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="sys-line">// SÜSTEEM AKTIIVNE · KELLAAEG SÜNKRONISEERITUD</div>
+    <h1 data-text="LOENDUR">LOENDUR</h1>
+    <div class="subtitle">[ TAGASILOENDUS // TULEVIKU SIHIK ]</div>
+  </div>
+
+  <!-- DATE PICKER -->
+  <div class="picker-panel">
+    <div class="picker-label">Vali sihtmärgi kuupäev ja kellaaeg</div>
+
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;">
+        <span style="font-size:9px;letter-spacing:2px;color:rgba(0,245,255,0.4)">PP</span>
+        <input type="number" id="inp-day" min="1" max="31" placeholder="01"
+          style="width:52px;text-align:center;" class="et-inp">
+      </div>
+      <span style="font-size:22px;color:rgba(0,245,255,0.3);padding-top:18px;">.</span>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;">
+        <span style="font-size:9px;letter-spacing:2px;color:rgba(0,245,255,0.4)">KK</span>
+        <input type="number" id="inp-month" min="1" max="12" placeholder="03"
+          style="width:52px;text-align:center;" class="et-inp">
+      </div>
+      <span style="font-size:22px;color:rgba(0,245,255,0.3);padding-top:18px;">.</span>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;">
+        <span style="font-size:9px;letter-spacing:2px;color:rgba(0,245,255,0.4)">AAAA</span>
+        <input type="number" id="inp-year" min="2025" max="2099" placeholder="2026"
+          style="width:76px;text-align:center;" class="et-inp">
+      </div>
+      <span style="font-size:15px;color:rgba(0,245,255,0.2);padding-top:18px;margin:0 6px;">//</span>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;">
+        <span style="font-size:9px;letter-spacing:2px;color:rgba(0,245,255,0.4)">TT</span>
+        <input type="number" id="inp-hour" min="0" max="23" placeholder="00"
+          style="width:52px;text-align:center;" class="et-inp">
+      </div>
+      <span style="font-size:22px;color:rgba(0,245,255,0.3);padding-top:18px;">:</span>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;">
+        <span style="font-size:9px;letter-spacing:2px;color:rgba(0,245,255,0.4)">MM</span>
+        <input type="number" id="inp-min" min="0" max="59" placeholder="00"
+          style="width:52px;text-align:center;" class="et-inp">
+      </div>
+    </div>
+
+    <div style="margin-top:14px;">
+      <button class="btn-activate" onclick="activateTimer()"><span>AKTIVEERI</span></button>
+    </div>
+
+    <div class="target-display" id="target-display">// sihtmärki ei ole valitud</div>
+  </div>
+
+  <!-- COUNTDOWN UNITS -->
+  <div class="countdown-wrap">
+    <div class="countdown-grid" id="countdown-grid">
+      <div class="unit-block" id="block-d">
+        <span class="unit-number" id="num-d" data-val="00">00</span>
+        <span class="unit-label">Päeva</span>
+      </div>
+
+      <div class="unit-block" id="block-h">
+        <span class="unit-number" id="num-h" data-val="00">00</span>
+        <span class="unit-label">Tundi</span>
+      </div>
+
+      <div class="unit-block" id="block-m">
+        <span class="unit-number" id="num-m" data-val="00">00</span>
+        <span class="unit-label">Minutit</span>
+      </div>
+
+      <div class="unit-block" id="block-s">
+        <span class="unit-number" id="num-s" data-val="00">00</span>
+        <span class="unit-label">Sekundit</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-section">
+    <div class="prog-label">
+      <span>// EDENEMISRIBA</span>
+      <span id="prog-pct">0.00%</span>
+    </div>
+    <div class="prog-track">
+      <div class="prog-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- STATUS -->
+  <div class="status-bar">
+    <span><span class="status-dot"></span>LOENDUR AKTIIVNE</span>
+    <span id="clock-now">-- : -- : --</span>
+    <span id="total-seconds">KOKKU: -- SEK</span>
+  </div>
+
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────
+let targetTime = null;
+let startTime  = null;
+let timerInterval = null;
+let prevVals = { d:'', h:'', m:'', s:'' };
+
+// ─── Particles ───────────────────────────────────────
+const chars = ['01','10','//','[]','{}','<>','0x','FF','NUL','EOF','>>','<<','&&','||','~~','##'];
+const pCont = document.getElementById('particles');
+
+function spawnParticle() {
+  const p = document.createElement('div');
+  p.className = 'p';
+  p.textContent = chars[Math.floor(Math.random() * chars.length)];
+  p.style.left = Math.random() * 100 + 'vw';
+  p.style.animationDuration = (6 + Math.random() * 12) + 's';
+  p.style.animationDelay   = (Math.random() * 4) + 's';
+  p.style.fontSize = (8 + Math.random() * 8) + 'px';
+  p.style.color = Math.random() > 0.7 ? '#ff00ff' : '#00f5ff';
+  pCont.appendChild(p);
+  setTimeout(() => p.remove(), 22000);
+}
+setInterval(spawnParticle, 800);
+
+// ─── Clock ───────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const ss = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock-now').textContent = hh + ' : ' + mm + ' : ' + ss;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── Activate ────────────────────────────────────────
+function activateTimer() {
+  const day   = parseInt(document.getElementById('inp-day').value);
+  const month = parseInt(document.getElementById('inp-month').value);
+  const year  = parseInt(document.getElementById('inp-year').value);
+  const hour  = parseInt(document.getElementById('inp-hour').value) || 0;
+  const min   = parseInt(document.getElementById('inp-min').value)  || 0;
+
+  const valid = day>=1 && day<=31 && month>=1 && month<=12 && year>=2025 && year<=2099;
+  if (!valid) { shakeInput(); return; }
+
+  // month is 0-indexed in JS Date
+  targetTime = new Date(year, month - 1, day, hour, min, 0);
+  if (isNaN(targetTime) || targetTime <= new Date()) { shakeInput(); return; }
+
+  startTime = new Date();
+  document.getElementById('done-screen').classList.remove('show');
+
+  const disp = document.getElementById('target-display');
+  const opts = { year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit', hourCycle:'h23' };
+  disp.textContent = '// SIHTMÄRK: ' + targetTime.toLocaleString('et-EE', opts).toUpperCase();
+  disp.classList.add('active');
+
+  clearInterval(timerInterval);
+  tick();
+  timerInterval = setInterval(tick, 1000);
+}
+
+function shakeInput() {
+  ['inp-day','inp-month','inp-year','inp-hour','inp-min'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.add('err');
+    el.style.animation = 'none';
+    el.offsetHeight;
+    el.style.animation = 'inputShake 0.35s ease';
+    setTimeout(() => { el.classList.remove('err'); el.style.animation = ''; }, 600);
+  });
+}
+
+// ─── Tick ────────────────────────────────────────────
+function tick() {
+  const now  = new Date();
+  const diff = targetTime - now;
+
+  if (diff <= 0) {
+    clearInterval(timerInterval);
+    setUnit('d','00','d'); setUnit('h','00','h');
+    setUnit('m','00','m'); setUnit('s','00','s');
+    setProgress(100);
+    document.getElementById('total-seconds').textContent = 'KOKKU: 0 SEK';
+    setTimeout(() => document.getElementById('done-screen').classList.add('show'), 400);
+    return;
+  }
+
+  const totalSec = Math.floor(diff / 1000);
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+
+  setUnit('d', String(d).padStart(2,'0'), 'd');
+  setUnit('h', String(h).padStart(2,'0'), 'h');
+  setUnit('m', String(m).padStart(2,'0'), 'm');
+  setUnit('s', String(s).padStart(2,'0'), 's');
+
+  // Progress
+  if (startTime) {
+    const total = targetTime - startTime;
+    const elapsed = now - startTime;
+    const pct = Math.min((elapsed / total) * 100, 100);
+    setProgress(pct);
+  }
+
+  document.getElementById('total-seconds').textContent =
+    'KOKKU: ' + totalSec.toLocaleString('et-EE') + ' SEK';
+}
+
+function setUnit(id, val, key) {
+  const el = document.getElementById('num-' + id);
+  if (val !== prevVals[key]) {
+    el.setAttribute('data-val', val);
+    el.textContent = val;
+    // Tick anim
+    el.classList.remove('tick','glitch-num');
+    void el.offsetWidth;
+    el.classList.add('tick');
+    // Random glitch
+    if (Math.random() < 0.08) {
+      el.classList.add('glitch-num');
+      setTimeout(() => el.classList.remove('glitch-num'), 220);
+    }
+    prevVals[key] = val;
+  }
+}
+
+function setProgress(pct) {
+  document.getElementById('prog-fill').style.width = pct.toFixed(2) + '%';
+  document.getElementById('prog-pct').textContent  = pct.toFixed(2) + '%';
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  targetTime = null; startTime = null;
+  document.getElementById('done-screen').classList.remove('show');
+  ['inp-day','inp-month','inp-year','inp-hour','inp-min'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  const disp = document.getElementById('target-display');
+  disp.textContent = '// sihtmärki ei ole valitud';
+  disp.classList.remove('active');
+  ['d','h','m','s'].forEach(k => { setUnit(k,'00',k); prevVals[k]=''; });
+  setProgress(0);
+  document.getElementById('total-seconds').textContent = 'KOKKU: -- SEK';
+}
+
+// ─── Input shake keyframe injection ──────────────────
+const st = document.createElement('style');
+st.textContent = `@keyframes inputShake {
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-6px)}40%{transform:translateX(6px)}
+  60%{transform:translateX(-4px)}80%{transform:translateX(4px)}
+}`;
+document.head.appendChild(st);
+
+// prefill year
+document.getElementById('inp-year').value = new Date().getFullYear();
+</script>
+</body>
+</html>

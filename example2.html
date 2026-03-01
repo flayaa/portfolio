@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eelarve Simulaator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f2ee;
+  --surface: #ffffff;
+  --surface2: #faf8f5;
+  --ink: #1a1714;
+  --ink2: #6b6560;
+  --ink3: #b0aca7;
+  --accent: #2d5a3d;
+  --accent-light: #e8f2eb;
+  --danger: #c0392b;
+  --danger-light: #fdf0ee;
+  --warn: #c07a2b;
+  --warn-light: #fdf6ee;
+  --border: #e8e4df;
+  --border2: #d4cfc9;
+  --shadow: 0 1px 3px rgba(26,23,20,0.06), 0 4px 16px rgba(26,23,20,0.04);
+  --shadow-lg: 0 2px 8px rgba(26,23,20,0.08), 0 16px 48px rgba(26,23,20,0.08);
+  --r: 16px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'DM Mono', monospace;
+  min-height: 100vh;
+  padding: 40px 20px 80px;
+}
+
+/* Subtle background texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%231a1714' fill-opacity='0.018'%3E%3Ccircle cx='30' cy='30' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+/* Header */
+header {
+  margin-bottom: 40px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.logo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+
+h1 em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.tagline {
+  font-size: 11px;
+  color: var(--ink3);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-weight: 300;
+}
+
+.month-badge {
+  font-size: 12px;
+  color: var(--ink2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 6px 14px;
+  border-radius: 100px;
+  letter-spacing: 1px;
+}
+
+/* Layout */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .layout { grid-template-columns: 1fr; }
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.card-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-title {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink3);
+  font-weight: 500;
+}
+
+.card-body { padding: 20px 24px; }
+
+/* Income input */
+.income-section {
+  margin-bottom: 20px;
+}
+
+.income-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border: 1.5px solid var(--border2);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+  background: var(--surface);
+}
+
+.income-wrapper:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+.currency-label {
+  padding: 0 16px;
+  font-family: 'DM Serif Display', serif;
+  font-size: 22px;
+  color: var(--ink3);
+  background: var(--surface2);
+  border-right: 1px solid var(--border);
+  height: 56px;
+  display: flex;
+  align-items: center;
+  user-select: none;
+}
+
+#income {
+  flex: 1;
+  border: none;
+  outline: none;
+  padding: 0 20px;
+  font-family: 'DM Mono', monospace;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--ink);
+  background: transparent;
+  height: 56px;
+  width: 100%;
+}
+
+#income::placeholder { color: var(--ink3); font-weight: 300; }
+
+/* Add expense form */
+.add-form {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 20px;
+}
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+
+.field label {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--ink3);
+  font-weight: 500;
+}
+
+.field input {
+  border: 1.5px solid var(--border2);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-family: 'DM Mono', monospace;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  width: 100%;
+}
+
+.field input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+.field input::placeholder { color: var(--ink3); }
+
+.btn-add {
+  height: 42px;
+  padding: 0 20px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-family: 'DM Mono', monospace;
+  font-size: 20px;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.btn-add:hover {
+  background: #1e4029;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(45,90,61,0.3);
+}
+
+.btn-add:active { transform: translateY(0); }
+
+/* Expense list */
+.expenses-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.expenses-list::-webkit-scrollbar { width: 4px; }
+.expenses-list::-webkit-scrollbar-track { background: transparent; }
+.expenses-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+.expense-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: all 0.2s;
+  animation: slideIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.expense-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.expense-name {
+  flex: 1;
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.expense-amount {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.btn-remove {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--ink3);
+  cursor: pointer;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  transition: all 0.15s;
+  line-height: 1;
+}
+
+.btn-remove:hover { background: var(--danger-light); color: var(--danger); }
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--ink3);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.empty-icon { font-size: 32px; margin-bottom: 10px; display: block; opacity: 0.5; }
+
+/* Sidebar */
+.sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+/* Stats card */
+.stats-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.stat-block {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.3s;
+}
+.stat-block:last-child { border-bottom: none; }
+
+.stat-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink3);
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  font-family: 'DM Serif Display', serif;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1;
+  transition: color 0.3s;
+}
+
+.stat-value.income { color: var(--ink); }
+.stat-value.expense { color: var(--warn); }
+.stat-value.positive { color: var(--accent); }
+.stat-value.negative { color: var(--danger); }
+
+.stat-sub {
+  font-size: 11px;
+  color: var(--ink3);
+  margin-top: 4px;
+}
+
+/* Warning banner */
+.warning {
+  padding: 14px 20px;
+  border-radius: 12px;
+  border: 1px solid;
+  font-size: 13px;
+  line-height: 1.5;
+  display: none;
+  animation: fadeWarn 0.3s ease;
+}
+
+@keyframes fadeWarn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.warning.danger {
+  background: var(--danger-light);
+  border-color: rgba(192,57,43,0.2);
+  color: var(--danger);
+  display: block;
+}
+
+.warning.warn {
+  background: var(--warn-light);
+  border-color: rgba(192,122,43,0.2);
+  color: var(--warn);
+  display: block;
+}
+
+.warning strong { font-weight: 500; display: block; margin-bottom: 2px; }
+
+/* Chart card */
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  padding: 20px 24px;
+}
+
+.chart-title {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink3);
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+/* Donut chart */
+.donut-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+canvas#donut {
+  flex-shrink: 0;
+}
+
+.donut-legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.legend-text {
+  font-size: 12px;
+  color: var(--ink2);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.legend-pct {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* Bar chart */
+.bar-chart { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+
+.bar-row { display: flex; flex-direction: column; gap: 4px; }
+
+.bar-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink2);
+}
+
+.bar-track {
+  height: 8px;
+  background: var(--surface2);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Progress ring */
+.progress-section { margin-top: 16px; }
+
+.progress-ring-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.progress-label { font-size: 11px; color: var(--ink2); line-height: 1.5; }
+.progress-label strong { display: block; font-size: 16px; color: var(--ink); font-family: 'DM Serif Display', serif; font-weight: 400; }
+
+/* Section divider */
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+}
+.section-divider span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink3);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.section-divider::before, .section-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <h1>Eelarve<em>line</em><br>Simulaator</h1>
+      <div class="tagline">Finantsiline reaalsus · 2025</div>
+    </div>
+    <div class="month-badge" id="month-badge">Март 2025</div>
+  </header>
+
+  <div class="layout">
+    <!-- Left: main panel -->
+    <div>
+      <!-- Income -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+          <span class="card-title">Igakuine sissetulek</span>
+        </div>
+        <div class="card-body">
+          <div class="income-wrapper">
+            <div class="currency-label">€</div>
+            <input type="number" id="income" placeholder="0" min="0" step="100" oninput="update()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Expenses -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Kulud</span>
+          <span id="expense-count" style="font-size:12px;color:var(--ink3)">0 kirjet</span>
+        </div>
+        <div class="card-body">
+          <div class="add-form" style="margin-bottom:20px">
+            <div class="field">
+              <label>Nimetus</label>
+              <input type="text" id="exp-name" placeholder="Üür, toit…" maxlength="40">
+            </div>
+            <div class="field">
+              <label>Summa €</label>
+              <input type="number" id="exp-amount" placeholder="0" min="0" step="10" style="width:110px">
+            </div>
+            <button class="btn-add" onclick="addExpense()" title="Добавить">+</button>
+          </div>
+
+          <div class="section-divider"><span>Nimekiri</span></div>
+          <div style="height:12px"></div>
+
+          <div class="expenses-list" id="expenses-list">
+            <div class="empty-state">
+              <span class="empty-icon">🧾</span>
+              Расходы ещё не добавлены.<br>Введите название и сумму выше.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: sidebar -->
+    <div class="sidebar">
+      <!-- Warning -->
+      <div class="warning" id="warning"></div>
+
+      <!-- Stats -->
+      <div class="stats-card">
+        <div class="stat-block">
+          <div class="stat-label">Sissetulek</div>
+          <div class="stat-value income" id="stat-income">€ 0</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">Kulud</div>
+          <div class="stat-value expense" id="stat-expense">€ 0</div>
+          <div class="stat-sub" id="stat-expense-sub">—</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">Jääk</div>
+          <div class="stat-value" id="stat-balance">€ 0</div>
+          <div class="stat-sub" id="stat-balance-sub">—</div>
+        </div>
+      </div>
+
+      <!-- Chart card -->
+      <div class="chart-card">
+        <div class="chart-title">Kulude jaotus</div>
+        <div id="chart-empty" style="text-align:center;padding:30px 0;color:var(--ink3);font-size:13px">
+          Lisa kulud graafiku kuvamiseks
+        </div>
+        <div id="chart-content" style="display:none">
+          <div class="donut-wrapper">
+            <canvas id="donut" width="120" height="120"></canvas>
+            <div class="donut-legend" id="donut-legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bar breakdown -->
+      <div class="chart-card" id="bar-section" style="display:none">
+        <div class="chart-title">Kategooriate järgi (% sissetulekust)</div>
+        <div class="bar-chart" id="bar-chart"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────
+const state = {
+  income: 0,
+  expenses: []   // { id, name, amount }
+};
+
+let nextId = 1;
+
+// Palette
+const PALETTE = [
+  '#2d5a3d','#5a8a6a','#a3c4b0',
+  '#c07a2b','#e0a86b','#c0392b',
+  '#8e44ad','#3498db','#1abc9c','#e74c3c'
+];
+
+// ─── Helpers ─────────────────────────────────────────────
+function fmt(n) {
+  return '€\u202f' + Math.abs(n).toLocaleString('et-EE', { maximumFractionDigits: 0 });
+}
+
+function pct(part, total) {
+  if (!total) return 0;
+  return Math.round((part / total) * 100);
+}
+
+// ─── Add / Remove ─────────────────────────────────────────
+function addExpense() {
+  const name = document.getElementById('exp-name').value.trim();
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  if (!name || !amount || amount <= 0) {
+    shake(document.getElementById('exp-name'));
+    return;
+  }
+  state.expenses.push({ id: nextId++, name, amount });
+  document.getElementById('exp-name').value = '';
+  document.getElementById('exp-amount').value = '';
+  document.getElementById('exp-name').focus();
+  update();
+}
+
+function removeExpense(id) {
+  state.expenses = state.expenses.filter(e => e.id !== id);
+  update();
+}
+
+function shake(el) {
+  el.style.animation = 'none';
+  el.offsetHeight;
+  el.style.animation = 'shake 0.3s ease';
+  setTimeout(() => el.style.animation = '', 400);
+}
+
+// ─── Main Update ─────────────────────────────────────────
+function update() {
+  state.income = parseFloat(document.getElementById('income').value) || 0;
+
+  const totalExpense = state.expenses.reduce((s, e) => s + e.amount, 0);
+  const balance = state.income - totalExpense;
+
+  updateStats(totalExpense, balance);
+  updateExpenseList();
+  updateWarning(balance, totalExpense);
+  drawDonut(totalExpense);
+  drawBars(totalExpense);
+}
+
+function updateStats(totalExpense, balance) {
+  document.getElementById('stat-income').textContent = fmt(state.income);
+
+  document.getElementById('stat-expense').textContent = fmt(totalExpense);
+  const expPct = pct(totalExpense, state.income);
+  document.getElementById('stat-expense-sub').textContent =
+    state.income ? expPct + '% sissetulekust' : '—';
+
+  const balEl = document.getElementById('stat-balance');
+  balEl.textContent = (balance < 0 ? '−' : '') + fmt(balance);
+  balEl.className = 'stat-value ' + (balance < 0 ? 'negative' : balance === 0 ? 'expense' : 'positive');
+
+  const savPct = pct(balance, state.income);
+  document.getElementById('stat-balance-sub').textContent =
+    state.income ? (balance >= 0 ? 'Säästud: ' + savPct + '%' : 'Ületarbimine: ' + Math.abs(savPct) + '%') : '—';
+}
+
+function updateExpenseList() {
+  const list = document.getElementById('expenses-list');
+  document.getElementById('expense-count').textContent = state.expenses.length + ' ' +
+    (state.expenses.length === 1 ? 'kirje' : 'kirjet');
+
+  if (!state.expenses.length) {
+    list.innerHTML = `<div class="empty-state"><span class="empty-icon">🧾</span>Kulud pole veel lisatud.<br>Sisesta nimetus ja summa ülal.</div>`;
+    return;
+  }
+
+  const totalExpense = state.expenses.reduce((s, e) => s + e.amount, 0);
+
+  list.innerHTML = state.expenses.map((e, i) => `
+    <div class="expense-item">
+      <div class="expense-dot" style="background:${PALETTE[i % PALETTE.length]}"></div>
+      <div class="expense-name">${escHtml(e.name)}</div>
+      <div class="expense-amount">${fmt(e.amount)}</div>
+      <div style="font-size:11px;color:var(--ink3);flex-shrink:0;min-width:32px;text-align:right">
+        ${pct(e.amount, totalExpense)}%
+      </div>
+      <button class="btn-remove" onclick="removeExpense(${e.id})" title="Kustuta">×</button>
+    </div>
+  `).join('');
+}
+
+function updateWarning(balance, totalExpense) {
+  const el = document.getElementById('warning');
+  if (!state.income && !totalExpense) {
+    el.className = 'warning';
+    el.innerHTML = '';
+    return;
+  }
+  if (balance < 0) {
+    el.className = 'warning danger';
+    el.innerHTML = `<strong>⚠️ Jääk on negatiivne!</strong>Ületarbimine on ${fmt(Math.abs(balance))}. Vähenda kulutusi või suurenda sissetulekut.`;
+  } else if (balance < state.income * 0.1) {
+    el.className = 'warning warn';
+    el.innerHTML = `<strong>⚡ Peaaegu null</strong>Jääk on alla 10% sissetulekust. Soovitame säästa vähemalt 20%.`;
+  } else {
+    el.className = 'warning';
+    el.innerHTML = '';
+  }
+}
+
+// ─── Donut Chart (Canvas) ─────────────────────────────────
+function drawDonut(totalExpense) {
+  const chartEmpty = document.getElementById('chart-empty');
+  const chartContent = document.getElementById('chart-content');
+
+  if (!state.expenses.length || !totalExpense) {
+    chartEmpty.style.display = 'block';
+    chartContent.style.display = 'none';
+    return;
+  }
+
+  chartEmpty.style.display = 'none';
+  chartContent.style.display = 'block';
+
+  const canvas = document.getElementById('donut');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2;
+  const R = 52, r = 30;
+
+  ctx.clearRect(0, 0, W, H);
+
+  let angle = -Math.PI / 2;
+
+  state.expenses.forEach((e, i) => {
+    const slice = (e.amount / totalExpense) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, angle, angle + slice);
+    ctx.closePath();
+    ctx.fillStyle = PALETTE[i % PALETTE.length];
+    ctx.fill();
+    angle += slice;
+  });
+
+  // Center hole
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+
+  // Center text
+  ctx.fillStyle = '#1a1714';
+  ctx.font = '500 11px DM Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(state.expenses.length + ' kat.', cx, cy);
+
+  // Legend
+  const legend = document.getElementById('donut-legend');
+  const top5 = state.expenses.slice(0, 5);
+  legend.innerHTML = top5.map((e, i) => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${PALETTE[i % PALETTE.length]}"></div>
+      <div class="legend-text">${escHtml(e.name)}</div>
+      <div class="legend-pct">${pct(e.amount, totalExpense)}%</div>
+    </div>
+  `).join('');
+}
+
+// ─── Bar Chart ────────────────────────────────────────────
+function drawBars(totalExpense) {
+  const section = document.getElementById('bar-section');
+  const container = document.getElementById('bar-chart');
+
+  if (!state.expenses.length || !state.income) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+
+  container.innerHTML = state.expenses.map((e, i) => {
+    const p = Math.min(pct(e.amount, state.income), 100);
+    return `
+    <div class="bar-row">
+      <div class="bar-meta">
+        <span>${escHtml(e.name)}</span>
+        <span>${fmt(e.amount)} · ${p}%</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${p}%;background:${PALETTE[i % PALETTE.length]}"></div>
+      </div>
+    </div>
+  `}).join('');
+}
+
+// ─── Utils ────────────────────────────────────────────────
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Enter key support
+document.getElementById('exp-amount').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addExpense();
+});
+document.getElementById('exp-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('exp-amount').focus();
+});
+
+// Month badge
+const months = ['Jaanuar','Veebruar','Märts','Aprill','Mai','Juuni',
+                 'Juuli','August','September','Oktoober','November','Detsember'];
+const now = new Date();
+document.getElementById('month-badge').textContent =
+  months[now.getMonth()] + ' ' + now.getFullYear();
+
+// Shake keyframe injection
+const style = document.createElement('style');
+style.textContent = `@keyframes shake {
+  0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}
+  40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}
+}`;
+document.head.appendChild(style);
+
+// Init
+update();
+</script>
+</body>
+</html>

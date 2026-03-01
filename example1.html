@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Programmeerija Vabanduste Generaator</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --card: #111118;
+    --border: #2a2a3a;
+    --green: #00ff88;
+    --red: #ff3366;
+    --yellow: #ffcc00;
+    --cyan: #00ccff;
+    --text: #e0e0f0;
+    --dim: #666680;
+    --glow-green: 0 0 20px #00ff8844, 0 0 40px #00ff8822;
+    --glow-red: 0 0 20px #ff336644, 0 0 40px #ff336622;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Grid background */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 720px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+  }
+
+  .skull {
+    font-size: 48px;
+    display: block;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 12px #ff3366aa);
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  h1 {
+    font-family: 'VT323', monospace;
+    font-size: clamp(28px, 6vw, 52px);
+    color: var(--green);
+    text-shadow: var(--glow-green);
+    letter-spacing: 3px;
+    line-height: 1.1;
+    margin-top: 8px;
+  }
+
+  .subtitle {
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  /* Badge */
+  .badge {
+    display: inline-block;
+    background: var(--red);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 3px 10px;
+    text-transform: uppercase;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  }
+
+  /* Excuse card */
+  .excuse-card {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 32px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .excuse-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--green), var(--cyan), var(--red));
+  }
+
+  .corner {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-color: var(--green);
+    border-style: solid;
+  }
+  .corner.tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+  .corner.tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+  .corner.bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+  .corner.br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+  .prompt-label {
+    font-size: 10px;
+    color: var(--green);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    opacity: 0.7;
+  }
+
+  #excuse-text {
+    font-family: 'VT323', monospace;
+    font-size: clamp(22px, 4vw, 30px);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 90px;
+    letter-spacing: 1px;
+  }
+
+  /* Typewriter cursor */
+  .cursor {
+    display: inline-block;
+    width: 14px;
+    height: 3px;
+    background: var(--green);
+    margin-left: 4px;
+    vertical-align: middle;
+    animation: blink 0.8s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* Tag row */
+  .tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .tag {
+    font-size: 10px;
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    letter-spacing: 1px;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: all 0.3s ease;
+  }
+
+  .tag.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .tag:nth-child(1) { border-color: var(--green); color: var(--green); }
+  .tag:nth-child(2) { border-color: var(--cyan); color: var(--cyan); }
+  .tag:nth-child(3) { border-color: var(--yellow); color: var(--yellow); }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    flex: 1;
+    min-width: 140px;
+    padding: 14px 20px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.1);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .btn:hover::after { opacity: 1; }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-generate {
+    background: var(--green);
+    color: #000;
+    box-shadow: var(--glow-green);
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .btn-copy {
+    background: transparent;
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .btn-copy:hover {
+    background: rgba(0,204,255,0.1);
+    box-shadow: 0 0 20px rgba(0,204,255,0.3);
+  }
+
+  .btn-generate:hover {
+    box-shadow: 0 0 30px #00ff8866, 0 0 60px #00ff8833;
+  }
+
+  .btn-generate.spinning .icon { animation: spin 0.4s linear; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Copy feedback */
+  .btn-copy.copied {
+    color: var(--green);
+    border-color: var(--green);
+  }
+
+  /* Counter */
+  .counter {
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    text-align: center;
+  }
+
+  .counter span {
+    color: var(--yellow);
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+  }
+
+  /* Footer */
+  .footer {
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 1px;
+    text-align: center;
+    opacity: 0.5;
+  }
+
+  /* Glitch animation on new excuse */
+  @keyframes glitch-in {
+    0% { opacity: 0; transform: skewX(-2deg); filter: blur(4px); }
+    30% { opacity: 0.8; transform: skewX(1deg); filter: blur(1px); }
+    60% { opacity: 1; transform: skewX(-0.5deg); filter: blur(0); }
+    100% { opacity: 1; transform: skewX(0); filter: blur(0); }
+  }
+
+  .glitch {
+    animation: glitch-in 0.4s ease forwards;
+  }
+
+  /* Floaty particles */
+  .particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  .particle {
+    position: absolute;
+    bottom: -20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    opacity: 0;
+    animation: rise linear infinite;
+    white-space: nowrap;
+  }
+
+  @keyframes rise {
+    0% { transform: translateY(0) rotate(0deg); opacity: 0.4; }
+    100% { transform: translateY(-110vh) rotate(20deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+
+<div class="container">
+  <div class="header">
+    <span class="skull">💀</span>
+    <h1>VABANDUSTE<br>GENERAATOR</h1>
+    <p class="subtitle">Programmeerijatele · Est. 1970 (UNIX-i aegadest)</p>
+    <span class="badge">100% garanteeritud mittetöötamine</span>
+  </div>
+
+  <div class="excuse-card">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+    <div class="prompt-label">// täna ei tööta, sest:</div>
+    <div id="excuse-text">
+      Vajuta nuppu ja saad oma vabanduse...<span class="cursor"></span>
+    </div>
+    <div class="tags" id="tags">
+      <span class="tag">#mitte-minu-viga</span>
+      <span class="tag">#töötab-lokaalselt</span>
+      <span class="tag">#cosmic-ray</span>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-generate" id="btn-gen" onclick="generate()">
+      <span class="icon">⚡</span> Genereeri vabandus
+    </button>
+    <button class="btn btn-copy" id="btn-copy" onclick="copyExcuse()">
+      <span>📋</span> Kopeeri
+    </button>
+  </div>
+
+  <div class="counter">Genereeritud vabandusi tänases sessioonil: <span id="count">0</span></div>
+
+  <div class="footer">[ Ükski programmeerija ei kannatanud selle loomise käigus ... palju ] </div>
+</div>
+
+<script>
+const beginnings = [
+  "See ei tööta, sest",
+  "Kood jookseb valesti, kuna",
+  "Kokkujooksmine juhtus, sest",
+  "Funktsioon keeldub töötamast, kuna",
+  "Server läks katki, sest",
+  "Rakendus suri märtrisurma, sest",
+  "Git põles läbi, kuna",
+  "Andmebaas nutab, sest",
+  "Tootmiskeskkond vandus ennast, kuna",
+  "CI/CD pipeline läheb paanikatseisundi, sest",
+  "Docker konteiner põgenes, kuna",
+  "API vastab eksistentsiaalse kriisiga, sest",
+  "Kompileerimine keeldub lõppemast, kuna",
+  "Loop töötab igavesti, sest"
+];
+
+const middles = [
+  "kvantsuperpositsiooni tõttu",
+  "Mercury on retrograadis ja",
+  "gravitatsioonilained mõjutasid RAM-i ning",
+  "mu klaviatuuri shift-klahv on kummitanud ja",
+  "tume energia mõjutas tausta ja",
+  "kuu faas on vale ja",
+  "Schrödingeri muutuja on korraga null ja mitte-null ja",
+  "varumees kirjutas eile sinna ja",
+  "koodi kohal oli täiskuu ja",
+  "Stack Overflow oli hetkel maas ja"
+];
+
+const endings = [
+  "kosmilised kiired flippasid juhusliku biti.",
+  "tabeli nimi oli JavaScriptis reserveeritud sõna.",
+  "keegi lõpetas lõpliku komaga JSON-i.",
+  "kood töötas lokaalselt ja see on küllalt.",
+  "puudub semikoolon real 1 kuni 3000.",
+  "puudub rekursiivne funktsioon, mis lõpetab ennast.",
+  "null pointer naeratas minu poole ja lahkus.",
+  "int ülevoos täitis ennast uuesti nullist.",
+  "viga asub toolitooli ja ekraani vahel.",
+  "cache ei puhastanud ennast enne surma.",
+  "salajane konf-fail on gitis (oops).",
+  "regex töötab alati, siis mitte kunagi, siis alati.",
+  "npm installis 847 haavatavat paketti.",
+  "kodukaardile kirjutati 'here be dragons'.",
+  "stack trace oli nii pikk, et see päästis minu elu.",
+  "undefined on tõesti defineerimata antud kontekstis.",
+  "koodis oli kommentaar 'TODO: parandada' aastast 2017."
+];
+
+const tags = [
+  ["#kvantkomputeerimine", "#ei-ole-minu-viga", "#töötab-minu-masinal"],
+  ["#legacy-kood", "#cosmic-ray", "#git-blame"],
+  ["#null-pointer", "#stack-overflow", "#feature-mitte-bug"],
+  ["#reboot-aitab", "#cache-probleem", "#dependency-hell"],
+  ["#PEBKAC", "#ID10T-viga", "#prod-is-down"],
+  ["#undefined-käitumine", "#race-condition", "#timezone-probleem"]
+];
+
+let count = 0;
+let currentExcuse = '';
+
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function generate() {
+  const btn = document.getElementById('btn-gen');
+  btn.classList.add('spinning');
+  setTimeout(() => btn.classList.remove('spinning'), 400);
+
+  const excuse = `${pick(beginnings)} ${pick(middles)} ${pick(endings)}`;
+  currentExcuse = excuse;
+  count++;
+  document.getElementById('count').textContent = count;
+
+  typewrite(excuse);
+  showTags(pick(tags));
+
+  // Reset copy button
+  const copyBtn = document.getElementById('btn-copy');
+  copyBtn.classList.remove('copied');
+  copyBtn.innerHTML = '<span>📋</span> Kopeeri';
+}
+
+function typewrite(text) {
+  const el = document.getElementById('excuse-text');
+  el.innerHTML = '<span class="cursor"></span>';
+  el.classList.remove('glitch');
+  void el.offsetWidth;
+  el.classList.add('glitch');
+
+  let i = 0;
+  const cursor = '<span class="cursor"></span>';
+
+  function tick() {
+    if (i <= text.length) {
+      el.innerHTML = text.substring(0, i) + cursor;
+      i++;
+      const delay = i < 20 ? 30 : 18;
+      setTimeout(tick, delay);
+    }
+  }
+  tick();
+}
+
+function showTags(tagList) {
+  const container = document.getElementById('tags');
+  container.innerHTML = '';
+  tagList.forEach((t, i) => {
+    const span = document.createElement('span');
+    span.className = 'tag';
+    span.textContent = t;
+    container.appendChild(span);
+    setTimeout(() => span.classList.add('visible'), 300 + i * 100);
+  });
+}
+
+function copyExcuse() {
+  if (!currentExcuse) return;
+  navigator.clipboard.writeText(currentExcuse).then(() => {
+    const btn = document.getElementById('btn-copy');
+    btn.classList.add('copied');
+    btn.innerHTML = '<span>✅</span> Kopeeritud!';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = '<span>📋</span> Kopeeri';
+    }, 2000);
+  });
+}
+
+// Floating code particles
+const snippets = ['null', 'undefined', '404', 'NaN', '0x0', 'EOF', 'git push', 'npm i', '{}', '// ???', '&&', '||', '!==', 'void', 'catch(e){}', '...' ];
+const pContainer = document.getElementById('particles');
+
+function spawnParticle() {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  p.textContent = pick(snippets);
+  p.style.left = Math.random() * 100 + 'vw';
+  p.style.animationDuration = (8 + Math.random() * 14) + 's';
+  p.style.animationDelay = (Math.random() * 4) + 's';
+  p.style.fontSize = (9 + Math.random() * 8) + 'px';
+  p.style.opacity = (0.05 + Math.random() * 0.2).toString();
+  pContainer.appendChild(p);
+  setTimeout(() => p.remove(), 25000);
+}
+
+setInterval(spawnParticle, 1200);
+
+// Generate one on load after short delay
+setTimeout(generate, 600);
+</script>
+</body>
+</html>
